@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Sign In — Canara Bank Loan Desk</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="auth-page">
+  <div class="topbar">
+    <div class="brand">CANARA<span>BANK</span> <small>LOAN DESK</small></div>
+  </div>
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <div class="bank-badge">Trusted Digital Banking</div>
+      <h1>Sign In</h1>
+      <div class="sub">Access your loan approval workspace securely</div>
+
+
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          {% for m in messages %}<div class="flash">{{ m }}</div>{% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <form method="POST">
+        <label for="username">Email or Phone Number / Username</label>
+        <input type="text" id="username" name="username" placeholder="e.g. user@email.com or +91 9876543210" required autofocus>
+
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" required>
+
+        <div class="terms-box">
+          <strong>Secure Bank Access</strong>
+          <p>Login using your registered email address, phone number, or username.</p>
+        </div>
+
+        <button class="btn" type="submit">Sign In</button>
+      </form>
+
+
+      <div class="switch-link">
+        <a href="{{ url_for('forgot_password') }}">Forgot password?</a>
+      </div>
+      <div class="switch-link">New here? <a href="{{ url_for('register') }}">Create an account</a></div>
+    </div>
+  </div>
+</body>
+</html>

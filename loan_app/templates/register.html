@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Create Account — Canara Bank Loan Desk</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="auth-page">
+  <div class="topbar">
+    <div class="brand">CANARA<span>BANK</span> <small>LOAN DESK</small></div>
+  </div>
+
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <div class="bank-badge">New Customer Registration</div>
+      <h1>Create Account</h1>
+      <div class="sub">Register to use the secure underwriting desk</div>
+
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          {% for m in messages %}<div class="flash">{{ m }}</div>{% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <form method="POST" id="regForm" onsubmit="return validateOTP(event)">
+        <label for="username">Full Name / Username</label>
+        <input type="text" id="username" name="username" placeholder="e.g. Rahul Sharma" required autofocus>
+
+        <label for="email">Email Address</label>
+        <input type="email" id="email" name="email" placeholder="e.g. rahul@example.com" required>
+
+        <label for="phone">Phone Number</label>
+        <div style="display: flex; gap: 8px;">
+          <input type="tel" id="phone" name="phone" placeholder="e.g. +91 9876543210" required style="flex: 1;">
+          <button type="button" class="btn-secondary" style="padding: 10px 14px; white-space: nowrap; margin-top: 0;" onclick="sendRegistrationOTP()">
+            📲 Send OTP
+          </button>
+        </div>
+
+        <div id="otpSection" style="display: none; margin-top: 14px; background: rgba(229,184,105,0.1); border: 1px solid var(--glass-border); padding: 12px; border-radius: var(--radius-sm);">
+          <label for="otp_code" style="margin-top: 0; color: var(--gold-accent);">Enter 4-Digit SMS OTP Code</label>
+          <input type="text" id="otp_code" maxlength="4" placeholder="Enter 4-digit OTP" style="letter-spacing: 0.2em; font-weight: 700; text-align: center; font-size: 1.1rem;">
+          <div id="otpMessage" style="font-size: 0.78rem; color: #34d399; margin-top: 6px;"></div>
+        </div>
+
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" required>
+
+        <label for="confirm_password">Confirm Password</label>
+        <input type="password" id="confirm_password" name="confirm_password" required>
+
+        <label for="security_answer">Security Answer</label>
+        <input type="text" id="security_answer" name="security_answer" placeholder="e.g. canara" required>
+
+        <button class="btn" type="submit">Create Account</button>
+      </form>
+
+      <div class="switch-link">Already registered? <a href="{{ url_for('login') }}">Sign in</a></div>
+    </div>
+  </div>
+
+  <script>
+    let generatedOTP = "";
+
+    function sendRegistrationOTP() {
+      const phone = document.getElementById('phone').value.trim();
+      if (!phone) {
+        alert("Please enter your phone number first.");
+        return;
+      }
+      // Generate random 4-digit OTP
+      generatedOTP = Math.floor(1000 + Math.random() * 9000).toString();
+      document.getElementById('otpSection').style.display = 'block';
+      const msg = document.getElementById('otpMessage');
+      msg.innerText = "SMS sent to " + phone + "! Verification OTP code: " + generatedOTP;
+      alert("📱 SMS OTP Code for " + phone + ": " + generatedOTP);
+    }
+
+    function validateOTP(e) {
+      if (generatedOTP) {
+        const entered = document.getElementById('otp_code').value.trim();
+        if (entered !== generatedOTP) {
+          alert("Invalid OTP code! Please enter " + generatedOTP);
+          return false;
+        }
+      }
+      return true;
+    }
+  </script>
+</body>
+</html>
+

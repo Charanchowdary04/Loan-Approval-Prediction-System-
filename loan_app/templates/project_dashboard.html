@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Canara Bank Loan Desk</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="home-page">
+  <div class="topbar">
+    <div class="brand">CANARA<span>BANK</span> <small>LOAN DESK</small></div>
+    <div>
+
+      {% if username %}
+        <span class="user-pill">{{ username }}</span>
+        <a href="{{ url_for('logout') }}">Log out</a>
+      {% else %}
+        <a href="{{ url_for('login') }}">Sign in</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="auth-wrap">
+    <div class="auth-card normal-home">
+      <div class="bank-badge">Digital Banking Access</div>
+      <h1>Welcome to the Loan Desk</h1>
+      <div class="sub">Use your account to sign in, create a new account, or reset your password.</div>
+
+      <div class="cta-row single-col">
+        <a class="btn btn-main" href="{{ url_for('login') }}">Login</a>
+        <a class="btn btn-secondary" href="{{ url_for('register') }}">Create Account</a>
+        <a class="btn btn-secondary" href="{{ url_for('forgot_password') }}">Forgot Password</a>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

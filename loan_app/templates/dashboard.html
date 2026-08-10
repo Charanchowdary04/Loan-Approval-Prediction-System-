@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Underwriting Desk — Canara Bank</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="dashboard-page">
+  <div class="topbar">
+    <div class="brand">CANARA<span>BANK</span> <small>LOAN DESK</small></div>
+
+    <!-- Localhost Web & App Search Bar -->
+    <div class="topbar-search-container">
+      <div class="topbar-search-box">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="globalSearchInput" class="topbar-search-input" placeholder="Search banks, applicants, or web..." onkeyup="handleGlobalSearch(event)" onfocus="showSearchDropdown()" onblur="hideSearchDropdown()">
+        <span class="search-shortcut-badge" onclick="performWebSearch()">Web ↵</span>
+      </div>
+      <div id="searchResultsDropdown" class="search-results-dropdown">
+        <div class="search-drop-item" onclick="performWebSearch()">
+          <span class="icon">🌐</span>
+          <div>
+            <strong id="webSearchText">Search Web for...</strong>
+            <div style="font-size: 0.72rem; color: var(--text-muted);">Open Google search in new tab</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display: flex; align-items: center;">
+      <!-- Wallpaper Switcher -->
+      <div class="wp-switcher" title="Change Background Theme">
+        <span style="font-size: 0.72rem; color: var(--gold-accent); margin-right: 4px; font-weight: 700;">Theme:</span>
+        <div class="wp-btn wp-1 active" onclick="changeWallpaper('dashboard_bg.png', this)" title="Fintech Mesh"></div>
+        <div class="wp-btn wp-2" onclick="changeWallpaper('auth_bg.png', this)" title="Security Luxury"></div>
+        <div class="wp-btn wp-3" onclick="changeWallpaper('home_bg.png', this)" title="Analytics Cyber"></div>
+      </div>
+      <span class="user-pill">{{ username }}</span>
+      <a href="{{ url_for('logout') }}">Log out</a>
+    </div>
+  </div>
+
+
+  <div class="container">
+    <div class="page-head">
+      <div class="eyebrow">Applicant Assessment</div>
+      <h1>Loan Approval Prediction System</h1>
+      <div class="sub">Multi-Bank underwriting platform for risk evaluation, machine learning predictions, and instant credit decisions.</div>
+    </div>
+
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        {% for m in messages %}<div class="flash">{{ m }}</div>{% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <!-- Connected Banks Bar -->
+    <div class="banks-section">
+      <div class="section-title">
+        <span>🏦 Connected Partner Banks ({{ connected_banks|length }})</span>
+      </div>
+      <div class="banks-grid">
+        {% for b in connected_banks %}
+          <div class="bank-card">
+            <div class="b-code">{{ b.code if b.code else b.bank_name[:3]|upper }}</div>
+            <div class="b-name">{{ b.bank_name if b.bank_name else b }}</div>
+            <div class="b-rate">Base Rate: {{ b.base_interest_rate if b.base_interest_rate else '7.50' }}%</div>
+            <div class="b-score">Min Score: {{ b.min_credit_score if b.min_credit_score else '620' }}</div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <section class="metric-dash">
+      <div class="metric-ring success-ring" style="--percent: {{ dashboard_metrics.success_rate }};">
+        <div class="ring-inner">
+          <div class="ring-value">{{ dashboard_metrics.success_rate }}%</div>
+          <div class="ring-label">Success Rate</div>
+        </div>
+      </div>
+      <div class="metric-ring failure-ring" style="--percent: {{ dashboard_metrics.failure_rate }};">
+        <div class="ring-inner">
+          <div class="ring-value">{{ dashboard_metrics.failure_rate }}%</div>
+          <div class="ring-label">Failure Rate</div>
+        </div>
+      </div>
+      <div class="metric-ring precision-ring" style="--percent: {{ dashboard_metrics.precision }};">
+        <div class="ring-inner">
+          <div class="ring-value">{{ dashboard_metrics.precision }}%</div>
+          <div class="ring-label">Precision</div>
+        </div>
+      </div>
+      <div class="metric-ring recall-ring" style="--percent: {{ dashboard_metrics.recall }};">
+        <div class="ring-inner">
+          <div class="ring-value">{{ dashboard_metrics.recall }}%</div>
+          <div class="ring-label">Recall</div>
+        </div>
+      </div>
+      <div class="metric-ring f1-ring" style="--percent: {{ dashboard_metrics.f1_score }};">
+        <div class="ring-inner">
+          <div class="ring-value">{{ dashboard_metrics.f1_score }}%</div>
+          <div class="ring-label">F1 Score</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="grid">
+      <div class="panel">
+        <h2>
+          <span>Applicant &amp; Loan Details</span>
+        </h2>
+        
+        <div class="sample-toolbar">
+          <button type="button" class="sample-btn" onclick="fillSampleData('approved')">
+            ✨ Fill Sample (Approved Profile)
+          </button>
+          <button type="button" class="sample-btn reject-btn" onclick="fillSampleData('rejected')">
+            ⚠️ Fill Sample (High Risk Profile)
+          </button>
+        </div>
+
+        <form method="POST" id="loanForm">
+          <div class="field-row">
+            <div>
+              <label>Applicant Full Name</label>
+              <input type="text" id="applicant_name" name="applicant_name" placeholder="e.g. Anand Verma" required value="{{ form_data.get('applicant_name','') }}">
+            </div>
+            <div>
+              <label>Preferred Bank</label>
+              <select id="bank_name" name="bank_name" required>
+                {% for bank in bank_options %}
+                <option value="{{ bank }}" {% if form_data.get('bank_name')==bank %}selected{% endif %}>{{ bank }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div>
+              <label>Assessment Date</label>
+              <input type="date" id="assessment_date" name="assessment_date" value="{{ form_data.get('assessment_date','') }}">
+            </div>
+            <div>
+              <label>Age</label>
+              <input type="number" id="age" name="age" step="1" required value="{{ form_data.get('age','') }}">
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div>
+              <label>Occupation Status</label>
+              <select id="occupation_status" name="occupation_status" required>
+                {% for opt in ['Employed','Self-Employed','Student'] %}
+                <option value="{{ opt }}" {% if form_data.get('occupation_status')==opt %}selected{% endif %}>{{ opt }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div>
+              <label>Years Employed</label>
+              <input type="number" id="years_employed" name="years_employed" step="0.1" required value="{{ form_data.get('years_employed','') }}">
+            </div>
+          </div>
+
+
+          <div class="field-row">
+            <div>
+              <label>Years Employed</label>
+              <input type="number" id="years_employed" name="years_employed" step="0.1" required value="{{ form_data.get('years_employed','') }}">
+            </div>
+            <div>
+              <label>Annual Income ($)</label>
+              <input type="number" id="annual_income" name="annual_income" step="1" required value="{{ form_data.get('annual_income','') }}">
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div>
+              <label>Credit Score</label>
+              <input type="number" id="credit_score" name="credit_score" step="1" required value="{{ form_data.get('credit_score','') }}">
+            </div>
+            <div>
+              <label>Credit History (yrs)</label>
+              <input type="number" id="credit_history_years" name="credit_history_years" step="0.1" required value="{{ form_data.get('credit_history_years','') }}">
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div>
+              <label>Savings / Assets ($)</label>
+              <input type="number" id="savings_assets" name="savings_assets" step="1" required value="{{ form_data.get('savings_assets','') }}">
+            </div>
+            <div>
+              <label>Current Debt ($)</label>
+              <input type="number" id="current_debt" name="current_debt" step="1" required value="{{ form_data.get('current_debt','') }}">
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div>
+              <label>Defaults on File</label>
+              <select id="defaults_on_file" name="defaults_on_file" required>
+                <option value="0" {% if form_data.get('defaults_on_file')=='0' %}selected{% endif %}>No</option>
+                <option value="1" {% if form_data.get('defaults_on_file')=='1' %}selected{% endif %}>Yes</option>
+              </select>
+            </div>
+            <div>
+              <label>Delinquencies (last 2 yrs)</label>
+              <input type="number" id="delinquencies_last_2yrs" name="delinquencies_last_2yrs" step="1" required value="{{ form_data.get('delinquencies_last_2yrs','') }}">
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div>
+              <label>Derogatory Marks</label>
+              <input type="number" id="derogatory_marks" name="derogatory_marks" step="1" required value="{{ form_data.get('derogatory_marks','') }}">
+            </div>
+            <div>
+              <label>Product Type</label>
+              <select id="product_type" name="product_type" required>
+                {% for opt in ['Credit Card','Personal Loan','Line of Credit'] %}
+                <option value="{{ opt }}" {% if form_data.get('product_type')==opt %}selected{% endif %}>{{ opt }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div>
+              <label>Loan Intent</label>
+              <select id="loan_intent" name="loan_intent" required>
+                {% for opt in ['Business','Home Improvement','Debt Consolidation','Education','Personal','Medical'] %}
+                <option value="{{ opt }}" {% if form_data.get('loan_intent')==opt %}selected{% endif %}>{{ opt }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div>
+              <label>Loan Amount ($)</label>
+              <input type="number" id="loan_amount" name="loan_amount" step="1" required value="{{ form_data.get('loan_amount','') }}">
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div>
+              <label>Interest Rate (%)</label>
+              <input type="number" id="interest_rate" name="interest_rate" step="0.01" required value="{{ form_data.get('interest_rate','') }}">
+            </div>
+            <div>
+              <label>Debt-to-Income Ratio</label>
+              <input type="number" id="debt_to_income_ratio" name="debt_to_income_ratio" step="0.001" required value="{{ form_data.get('debt_to_income_ratio','') }}">
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div>
+              <label>Loan-to-Income Ratio</label>
+              <input type="number" id="loan_to_income_ratio" name="loan_to_income_ratio" step="0.001" required value="{{ form_data.get('loan_to_income_ratio','') }}">
+            </div>
+            <div>
+              <label>Payment-to-Income Ratio</label>
+              <input type="number" id="payment_to_income_ratio" name="payment_to_income_ratio" step="0.001" required value="{{ form_data.get('payment_to_income_ratio','') }}">
+            </div>
+          </div>
+
+          <button class="btn" type="submit">Run Prediction</button>
+        </form>
+      </div>
+
+      <div class="panel result-panel">
+        <h2>Assessment Result</h2>
+        {% if result %}
+          <div class="result-badge {{ 'approved' if result == 'APPROVED' else 'rejected' }}">
+            <div class="status">{{ result }}</div>
+            <div class="prob">Model Confidence: {{ probability }}%</div>
+          </div>
+
+          <div class="helper-card">
+            <strong>Customer Guidance &amp; Insights</strong>
+            {% if result == 'APPROVED' %}
+              <p>Applicant qualifies within the targeted risk threshold. Proceed with loan offer generation and document verification.</p>
+            {% else %}
+              <p>Applicant exceeds risk bounds. Suggest improving credit score, clearing existing debts, or offering collateral.</p>
+            {% endif %}
+          </div>
+
+          <div class="disclaimer">
+            Powered by {{ model_name }}. Evaluated &amp; logged securely.
+          </div>
+        {% else %}
+          <div class="result-placeholder">
+            <div style="font-size: 2rem; margin-bottom: 10px;">📊</div>
+            <div>Select sample data or fill applicant details to calculate approval outcome &amp; confidence.</div>
+          </div>
+        {% endif %}
+
+        {% if recent_apps %}
+          <div class="recent-apps-section">
+            <h3 style="font-family: 'Outfit', sans-serif; color: var(--gold-accent); font-size: 0.95rem; margin: 24px 0 12px;">
+              📋 Recent Applicant Assessments
+            </h3>
+            <div class="mini-table">
+              {% for app in recent_apps %}
+                <div class="mini-row">
+                  <div>
+                    <strong>👤 {{ app.applicant_name if app.applicant_name else 'Applicant' }}</strong> <span style="font-size: 0.76rem; color: var(--gold-accent);">({{ app.bank_name }})</span>
+                    <div style="font-size: 0.75rem; color: var(--text-muted);">${{ "{:,.0f}".format(app.loan_amount) }} | Credit Score: {{ app.credit_score }}</div>
+                  </div>
+                  <div>
+                    <span class="mini-tag {{ 'approved' if app.prediction_result == 'APPROVED' else 'rejected' }}">
+                      {{ app.prediction_result }} ({{ app.confidence_pct }}%)
+                    </span>
+                  </div>
+                </div>
+              {% endfor %}
+
+            </div>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Today's date default
+    const today = new Date().toISOString().split('T')[0];
+    const dateInput = document.getElementById('assessment_date');
+    if (dateInput && !dateInput.value) {
+      dateInput.value = today;
+    }
+
+    function changeWallpaper(imgName, btnEl) {
+      document.body.style.background = "linear-gradient(135deg, rgba(7, 16, 33, 0.82) 0%, rgba(13, 27, 54, 0.88) 100%), url('/static/" + imgName + "') center center / cover no-repeat fixed";
+      document.querySelectorAll('.wp-btn').forEach(el => el.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
+    }
+
+    function fillSampleData(type) {
+      if (type === 'approved') {
+        if (document.getElementById('applicant_name')) document.getElementById('applicant_name').value = 'Anand Verma';
+        document.getElementById('age').value = 35;
+        document.getElementById('occupation_status').value = 'Employed';
+        document.getElementById('years_employed').value = 8.5;
+        document.getElementById('annual_income').value = 95000;
+        document.getElementById('credit_score').value = 780;
+        document.getElementById('credit_history_years').value = 12.0;
+        document.getElementById('savings_assets').value = 35000;
+        document.getElementById('current_debt').value = 8000;
+        document.getElementById('defaults_on_file').value = '0';
+        document.getElementById('delinquencies_last_2yrs').value = 0;
+        document.getElementById('derogatory_marks').value = 0;
+        document.getElementById('product_type').value = 'Personal Loan';
+        document.getElementById('loan_intent').value = 'Home Improvement';
+        document.getElementById('loan_amount').value = 15000;
+        document.getElementById('interest_rate').value = 7.5;
+        document.getElementById('debt_to_income_ratio').value = 0.15;
+        document.getElementById('loan_to_income_ratio').value = 0.16;
+        document.getElementById('payment_to_income_ratio').value = 0.05;
+      } else {
+        if (document.getElementById('applicant_name')) document.getElementById('applicant_name').value = 'Vikas Gupta';
+        document.getElementById('age').value = 22;
+        document.getElementById('occupation_status').value = 'Student';
+        document.getElementById('years_employed').value = 0.5;
+        document.getElementById('annual_income').value = 18000;
+        document.getElementById('credit_score').value = 520;
+        document.getElementById('credit_history_years').value = 1.0;
+        document.getElementById('savings_assets').value = 500;
+        document.getElementById('current_debt').value = 15000;
+        document.getElementById('defaults_on_file').value = '1';
+        document.getElementById('delinquencies_last_2yrs').value = 3;
+        document.getElementById('derogatory_marks').value = 2;
+        document.getElementById('product_type').value = 'Credit Card';
+        document.getElementById('loan_intent').value = 'Personal';
+        document.getElementById('loan_amount').value = 25000;
+        document.getElementById('interest_rate').value = 18.9;
+        document.getElementById('debt_to_income_ratio').value = 0.85;
+        document.getElementById('loan_to_income_ratio').value = 1.38;
+        document.getElementById('payment_to_income_ratio').value = 0.42;
+      }
+    }
+
+    function handleGlobalSearch(event) {
+      const query = event.target.value.trim().toLowerCase();
+      const webText = document.getElementById('webSearchText');
+      if (webText) {
+        webText.innerText = query ? `Search Web for "${query}"` : 'Search Web...';
+      }
+
+      // Live Instant Filtering for Partner Banks
+      const bankCards = document.querySelectorAll('.bank-card');
+      bankCards.forEach(card => {
+        const text = card.innerText.toLowerCase();
+        if (!query || text.includes(query)) {
+          card.style.display = 'block';
+        } else {
+          card.style.display = 'none';
+        }
+      });
+
+      // Live Instant Filtering for Recent Assessments
+      const miniRows = document.querySelectorAll('.mini-row');
+      miniRows.forEach(row => {
+        const text = row.innerText.toLowerCase();
+        if (!query || text.includes(query)) {
+          row.style.display = 'flex';
+        } else {
+          row.style.display = 'none';
+        }
+      });
+
+      // Enter key triggers web search
+      if (event.key === 'Enter' && query) {
+        performWebSearch();
+      }
+    }
+
+    function showSearchDropdown() {
+      const drop = document.getElementById('searchResultsDropdown');
+      if (drop) drop.classList.add('active');
+    }
+
+    function hideSearchDropdown() {
+      setTimeout(() => {
+        const drop = document.getElementById('searchResultsDropdown');
+        if (drop) drop.classList.remove('active');
+      }, 200);
+    }
+
+    function performWebSearch() {
+      const input = document.getElementById('globalSearchInput');
+      const query = input ? input.value.trim() : '';
+      if (query) {
+        window.open('https://www.google.com/search?q=' + encodeURIComponent(query), '_blank');
+      }
+    }
+  </script>
+</body>
+</html>
+
+
+
+
